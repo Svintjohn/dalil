@@ -6,7 +6,6 @@ import 'models.dart';
 import 'season.dart';
 import 'motion.dart';
 import 'theme.dart';
-import 'tilt.dart';
 import 'widgets.dart';
 
 bool isWide(BuildContext c) => MediaQuery.sizeOf(c).width >= 960;
@@ -55,18 +54,6 @@ class HeroSection extends StatelessWidget {
     final head = Fonts.display(TextStyle(fontSize: size, height: 1.0, fontWeight: FontWeight.w700, letterSpacing: wide ? -2.6 : -1.5, color: p.ink));
     final left = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (hello != null) hello!,
-      Reveal(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(color: p.accentTint, borderRadius: BorderRadius.circular(999)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.verified_user_outlined, size: 15, color: p.accent),
-            const SizedBox(width: 6),
-            Flexible(child: Text('Free. No account. Nothing saved.', style: TextStyle(color: p.accent, fontWeight: FontWeight.w700, fontSize: 13))),
-          ]),
-        ),
-      ),
-      SizedBox(height: wide ? 22 : 16),
       Reveal(
         delayMs: 80,
         child: Text.rich(
@@ -123,24 +110,17 @@ class HeroSection extends StatelessWidget {
       const SizedBox(height: 26),
       Reveal(
         delayMs: 320,
-        child: Wrap(spacing: 22, runSpacing: 8, children: [
-          for (final t in ['$languageCount languages', 'Official sources', 'Scam check'])
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.check_circle, size: 17, color: p.accent),
-              const SizedBox(width: 6),
-              Text(t, style: TextStyle(color: p.ink, fontWeight: FontWeight.w600, fontSize: 14.5)),
-            ]),
-        ]),
+        child: Text('$languageCount languages  ·  Official sources  ·  Scam check  ·  Free, nothing saved', style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600, fontSize: 14, height: 1.5)),
       ),
     ]);
-    final desk = TiltOnHover(degrees: 3, child: Container(
-      padding: EdgeInsets.symmetric(horizontal: wide ? 34 : 14, vertical: wide ? 40 : 22),
-      decoration: BoxDecoration(color: p.accentTint, borderRadius: BorderRadius.circular(32)),
+    final desk = Container(
+      padding: EdgeInsets.symmetric(horizontal: wide ? 22 : 12, vertical: wide ? 22 : 16),
+      decoration: BoxDecoration(color: p.accentTint, borderRadius: BorderRadius.circular(28)),
       child: const AnnotatedPaper(),
-    ));
+    );
     return Band(
-      top: wide ? 118 : 92,
-      bottom: wide ? 64 : 40,
+      top: wide ? 104 : 88,
+      bottom: wide ? 48 : 36,
       child: wide
           ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(flex: 11, child: left),
@@ -185,7 +165,7 @@ class _LanguageTickerState extends State<LanguageTicker> with SingleTickerProvid
     final loop = (pos.maxScrollExtent + pos.viewportDimension) / 2; // one full set of names
     if (loop <= 0) return;
     final c = _ctl;
-    if (c != null) _scroll.jumpTo(c.value * loop);
+    if (c != null && !Motion.scrolling) _scroll.jumpTo(c.value * loop);
   }
 
   @override
@@ -230,7 +210,7 @@ class AnnotatedPaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final serif = Fonts.doc(TextStyle(fontSize: 17, height: 1.7, color: p.ink));
+    final serif = Fonts.doc(TextStyle(fontSize: 15.5, height: 1.5, color: p.ink));
 
     InlineSpan hl(String t, int delay) => WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
@@ -240,7 +220,7 @@ class AnnotatedPaper extends StatelessWidget {
 
     Widget note(String title, String text, int delay, bool side) {
       final box = Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
         decoration: BoxDecoration(
           color: p.accentTint,
           borderRadius: const BorderRadiusDirectional.only(topStart: Radius.circular(14), topEnd: Radius.circular(14), bottomEnd: Radius.circular(14), bottomStart: Radius.circular(4)),
@@ -248,10 +228,10 @@ class AnnotatedPaper extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: TextStyle(color: p.accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
           const SizedBox(height: 3),
-          Text(text, style: TextStyle(color: p.ink, fontSize: 14.5, height: 1.4)),
+          Text(text, style: TextStyle(color: p.ink, fontSize: 13.5, height: 1.35)),
         ]),
       );
-      if (!side) return Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: PopIn(delayMs: delay, child: box));
+      if (!side) return Padding(padding: const EdgeInsets.only(top: 6, bottom: 2), child: PopIn(delayMs: delay, child: box));
       return PopIn(
         delayMs: delay,
         child: Row(children: [
@@ -270,31 +250,29 @@ class AnnotatedPaper extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       final side = c.maxWidth >= 560;
       final paper = Container(
-        padding: EdgeInsets.fromLTRB(side ? 36 : 24, side ? 36 : 28, side ? 30 : 24, side ? 40 : 28),
+        padding: EdgeInsets.fromLTRB(side ? 30 : 22, side ? 26 : 20, side ? 26 : 22, side ? 28 : 20),
         decoration: BoxDecoration(
           color: p.surface,
           borderRadius: BorderRadius.circular(8),
-          boxShadow: [BoxShadow(color: p.shadow, blurRadius: 60, spreadRadius: -18, offset: const Offset(0, 30))],
+          boxShadow: [BoxShadow(color: p.shadow, blurRadius: 24, spreadRadius: -8, offset: const Offset(0, 12))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('See how Dalil reads a notice', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.inkSoft)),
-          const SizedBox(height: 16),
-          const Text('Notice to tenant', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-          const SizedBox(height: 14),
-          Text('Dear tenant,', style: serif),
+          const SizedBox(height: 10),
+          const Text('Notice to tenant', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 10),
           block(
             TextSpan(children: [const TextSpan(text: 'from 1 January 2027 your yearly rent will be '), hl('AED 62,000', 700), const TextSpan(text: ',')]),
             note('In plain words', 'New yearly rent: AED 62,000.', 1100, side),
             side,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           block(
             TextSpan(children: [const TextSpan(text: 'paid in '), hl('two cheques', 1500), const TextSpan(text: '.')]),
             note('In plain words', 'You pay in 2 parts, by cheque.', 1900, side),
             side,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           block(
             TextSpan(children: [const TextSpan(text: 'If we do not hear from you '), hl('within 15 days', 2300), const TextSpan(text: ', we will treat this as your acceptance.')]),
             note('Deadline', 'Answer within 15 days. Staying silent counts as yes.', 2700, side),
@@ -302,7 +280,7 @@ class AnnotatedPaper extends StatelessWidget {
           ),
         ]),
       );
-      return Transform.rotate(angle: side ? -0.016 : 0, child: paper);
+      return paper;
     });
   }
 }

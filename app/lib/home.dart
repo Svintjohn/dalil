@@ -94,6 +94,7 @@ class _HomePageState extends State<HomePage> {
   final askCtl = TextEditingController();
   bool asking = false;
   final scroll = ScrollController();
+  final ValueNotifier<double> _morph = ValueNotifier<double>(0); // 0 at the top of the page, 1 once the bar has become a pill
   final toolKey = GlobalKey();
   final howKey = GlobalKey();
   final langKey = GlobalKey();
@@ -111,7 +112,15 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     DeadlineStore.instance.load();
     CaseStore.instance.load();
+    scroll.addListener(_onScroll);
     _loadMeta();
+  }
+
+  void _onScroll() {
+    if (!scroll.hasClients) return;
+    Motion.markScroll();
+    final t = (scroll.offset / 96).clamp(0.0, 1.0).toDouble();
+    if ((t - _morph.value).abs() > 0.004) _morph.value = t;
   }
 
   @override
@@ -123,7 +132,9 @@ class _HomePageState extends State<HomePage> {
     _askCoolTimer?.cancel();
     textCtl.dispose();
     askCtl.dispose();
+    scroll.removeListener(_onScroll);
     scroll.dispose();
+    _morph.dispose();
     super.dispose();
   }
 
@@ -625,22 +636,24 @@ class _HomePageState extends State<HomePage> {
     );
     return SafeArea(
       bottom: false,
-      child: Center(
+      // The bar starts flat on the page and, as you scroll, closes up into a floating pill.
+      child: ValueListenableBuilder<double>(
+        valueListenable: _morph,
+        builder: (context, t, _) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: BoxConstraints(maxWidth: 1180 - 120 * t),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(side, 10, side, 0),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(),
+            padding: EdgeInsets.fromLTRB(side, 14 - 6 * t, side, 0),
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
                 child: Container(
-                  height: 58,
-                  padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
+                  height: 68 - 12 * t,
+                  padding: EdgeInsetsDirectional.only(start: 20, end: 8 + 4 * t),
                   decoration: BoxDecoration(
-                    color: p.surface.withAlpha(246), // solid: a live blur over scrolling content is slow
+                    color: p.surface.withAlpha((246 * t).round()), // solid: a live blur over scrolling content is slow
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: p.ink.withAlpha(46), width: 1.2),
+                    border: Border.all(color: p.ink.withAlpha((46 * t).round()), width: 1.2),
                   ),
                   child: Row(children: [
                     logo,
@@ -724,6 +737,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

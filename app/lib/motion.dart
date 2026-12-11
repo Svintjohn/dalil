@@ -27,6 +27,11 @@ class Motion {
   /// Endless background motion (the language ticker). Tests switch it off so they can settle.
   static bool ambient = true;
 
+  /// True while the page is being scrolled. Endless background motion pauses then, so scrolling stays smooth.
+  static DateTime _lastScroll = DateTime.fromMillisecondsSinceEpoch(0);
+  static bool get scrolling => DateTime.now().difference(_lastScroll) < const Duration(milliseconds: 180);
+  static void markScroll() => _lastScroll = DateTime.now();
+
   static bool reduced(BuildContext c) => MediaQuery.maybeOf(c)?.disableAnimations ?? false;
 
   static Duration ms(BuildContext c, int value) => reduced(c) ? Duration.zero : Duration(milliseconds: value);
@@ -423,6 +428,8 @@ class _SmoothWheelState extends State<SmoothWheel> {
 
   void _onSignal(PointerSignalEvent e) {
     if (e is! PointerScrollEvent || Motion.reduced(context)) return;
+    // A trackpad already scrolls smoothly and sends many small events; smoothing those makes it stutter. Only a mouse wheel notch is eased.
+    if (e.scrollDelta.dy.abs() < 40 || e.scrollDelta.dx.abs() > 0) return;
     GestureBinding.instance.pointerSignalResolver.register(e, (ev) {
       final c = widget.controller;
       if (!c.hasClients) return;

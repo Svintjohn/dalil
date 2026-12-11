@@ -58,7 +58,7 @@ class _SeasonLayerState extends State<SeasonLayer> with SingleTickerProviderStat
     final want = season != Season.none && settings.enabled && Motion.ambient && !Motion.reduced(context);
     if (want && _ticker == null) {
       _ticker = createTicker((d) {
-        if (d - _last < const Duration(milliseconds: 33)) return; // about 30 frames a second is plenty
+        if (Motion.scrolling || d - _last < const Duration(milliseconds: 33)) return; // about 30 frames a second is plenty, and none while scrolling
         _last = d;
         time.value = d.inMicroseconds / 1e6;
       })

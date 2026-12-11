@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'api.dart' show HttpDalilApi;
@@ -501,47 +503,121 @@ class PrivacyDialog extends StatelessWidget {
   }
 }
 
-class PaperDemo extends StatelessWidget {
+/// Shown in the result area while Dalil works: the shape of the answer, softly pulsing, with a line that says what is happening.
+class PaperDemo extends StatefulWidget {
   const PaperDemo({super.key, required this.scanning});
   final bool scanning;
 
-  static const _widths = <double>[0.55, 1, 0.94, 0.98, 0.62, 1, 0.9, 0.97, 0.7, 0.95, 0.8];
+  @override
+  State<PaperDemo> createState() => _PaperDemoState();
+}
+
+class _PaperDemoState extends State<PaperDemo> with SingleTickerProviderStateMixin {
+  AnimationController? _ctl;
+  final Stopwatch _clock = Stopwatch()..start();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final move = Motion.ambient && !Motion.reduced(context);
+    if (move && _ctl == null) {
+      _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..addListener(_tick)
+        ..repeat();
+    } else if (!move && _ctl != null) {
+      _ctl!.dispose();
+      _ctl = null;
+    }
+  }
+
+  String _shown = '';
+
+  void _tick() {
+    if (mounted && _status != _shown) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    super.dispose();
+  }
+
+  String get _status {
+    final t = _clock.elapsed.inSeconds;
+    if (t < 4) return 'Reading your document';
+    if (t < 10) return 'Checking official sources';
+    if (t < 25) return 'Writing it in your language';
+    return 'Still working. Longer documents take up to a minute.';
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final line = p.ink.withAlpha(Theme.of(context).brightness == Brightness.dark ? 60 : 42);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ScanLine(
-          active: scanning,
-          color: p.accent,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(28, 32, 28, 36),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [BoxShadow(color: p.shadow, blurRadius: 40, offset: const Offset(0, 18))],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < _widths.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: i == 0 ? 26 : 14),
-                    child: FractionallySizedBox(
-                      widthFactor: _widths[i],
-                      child: Container(height: i == 0 ? 14 : 11, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(4))),
-                    ),
-                  ),
-              ],
-            ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final base = p.ink.withAlpha(dark ? 38 : 24);
+    final glow = p.ink.withAlpha(dark ? 78 : 52);
+
+    Widget bar(double h, double factor, double phase, AnimationController? c, {double radius = 6}) {
+      Widget box(Color col) => FractionallySizedBox(
+            widthFactor: factor,
+            alignment: AlignmentDirectional.centerStart,
+            child: Container(height: h, decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(radius))),
+          );
+      if (c == null) return box(base);
+      return AnimatedBuilder(
+        animation: c,
+        builder: (context, _) {
+          final w = (math.sin((c.value - phase) * 2 * math.pi) + 1) / 2; // a soft wave that travels down the page
+          return box(Color.lerp(base, glow, w)!);
+        },
+      );
+    }
+
+    final c = _ctl;
+    _shown = _status;
+    final card = Container(
+      padding: const EdgeInsets.fromLTRB(28, 26, 28, 30),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.line),
+        boxShadow: [BoxShadow(color: p.shadow, blurRadius: 24, spreadRadius: -8, offset: const Offset(0, 12))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          SizedBox(width: 18, height: 18, child: c == null ? Icon(Icons.hourglass_top_rounded, size: 18, color: p.accent) : CircularProgressIndicator(strokeWidth: 2.4, color: p.accent)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(_status, style: TextStyle(color: p.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
+        ]),
+        const SizedBox(height: 24),
+        bar(22, 0.9, 0.0, c, radius: 8),
+        const SizedBox(height: 10),
+        bar(22, 0.62, 0.06, c, radius: 8),
+        const SizedBox(height: 26),
+        for (var i = 0; i < 3; i++) ...[
+          bar(12, i == 2 ? 0.7 : 1, 0.12 + i * 0.06, c),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 14),
+        for (var k = 0; k < 2; k++) ...[
+          Container(
+            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(color: p.inset, borderRadius: BorderRadius.circular(14)),
+            child: Column(children: [
+              bar(12, 0.45, 0.3 + k * 0.1, c),
+              const SizedBox(height: 10),
+              bar(12, 0.95, 0.36 + k * 0.1, c),
+              const SizedBox(height: 8),
+              bar(12, 0.8, 0.42 + k * 0.1, c),
+            ]),
           ),
-        ),
-        const SizedBox(height: 18),
-        Text('Reading your document. Longer ones can take up to a minute.', style: TextStyle(color: p.inkSoft, height: 1.45)),
-      ],
+        ],
+      ]),
+    );
+    return Semantics(
+      liveRegion: true,
+      label: '$_status. Please wait.',
+      child: ExcludeSemantics(child: card),
     );
   }
 }
